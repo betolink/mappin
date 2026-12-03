@@ -1,11 +1,14 @@
-import { HTTPStore, openArray } from "@fahnestockj/zarr-fork";
+import * as zarr from "zarrita";
 import { findClosestIndex } from "./findClosestIndex";
 import { geoJsonLookup } from "./geoJsonLookup";
+import {
+  createZarrStore,
+  getStringAt,
+  openZarrArray,
+  toDaysSinceEpoch,
+  toNumberArray,
+} from "../utils/zarr";
 import { IMarker, ITimeseries } from "../types";
-
-declare enum HTTPMethod {
-  GET = "GET",
-}
 
 export async function getTimeseries(marker: IMarker): Promise<ITimeseries> {
 
@@ -16,79 +19,39 @@ export async function getTimeseries(marker: IMarker): Promise<ITimeseries> {
     const cachedMidDateArrJson = window.sessionStorage.getItem(`midDateArr:${zarrUrl}`)
 
 
-    const store = new HTTPStore(zarrUrl, { fetchOptions: {}, supportedMethods: ["GET" as HTTPMethod] });
+    const store = createZarrStore(zarrUrl);
 
-    const xArrayZarr = await openArray({
-      store,
-      path: "/x",
-      mode: "r"
-    })
+    const xArrayZarr = await openZarrArray(store, "x")
+    const yArrayZarr = await openZarrArray(store, "y")
 
-    const yArrayZarr = await openArray({
-      store,
-      path: "/y",
-      mode: "r"
-    })
-
-    const xArray = await xArrayZarr.get(null).then(res => {
-      if (typeof res === 'number') {
-        throw new Error('data is a number')
-      }
-      return res.data as Float64Array
-    })
-
-    const yArray = await yArrayZarr.get(null).then(res => {
-      if (typeof res === 'number') {
-        throw new Error('data is a number')
-      }
-      return res.data as Float64Array
-    })
+    const xArray = toNumberArray(
+      (await zarr.get(xArrayZarr)).data as ArrayLike<number | bigint>,
+    )
+    const yArray = toNumberArray(
+      (await zarr.get(yArrayZarr)).data as ArrayLike<number | bigint>,
+    )
 
     const [xIndex, yIndex] = findClosestIndex(xArray, yArray, cartesianCoordinate)
 
-    const midDateZarr = await openArray({
-      store,
-      path: "/date_center",
-      mode: "r"
-    })
+    const midDateZarr = await openZarrArray(store, "date_center")
+    const timeseriesArrZarr = await openZarrArray(store, "v")
+    const dateDeltaZarr = await openZarrArray(store, "date_dt")
+    const satellteZarr = await openZarrArray(store, "satellite_img1")
 
-    const timeseriesArrZarr = await openArray({
-      store,
-      path: "/v",
-      mode: "r"
-    })
+    const timeseriesArr = (
+      await zarr.get(timeseriesArrZarr, [null, yIndex, xIndex])
+    ).data as ArrayLike<number>
 
-    const dateDeltaZarr = await openArray({
-      store,
-      path: "/date_dt",
-      mode: "r"
-    })
-
-    const satellteZarr = await openArray({
-      store,
-      path: "satellite_img1",
-      mode: "r",
-    });
-
-    const timeseriesArr = await timeseriesArrZarr.get([null, yIndex, xIndex]).then(res => {
-      if (typeof res === 'number') {
-        throw new Error('data is a number')
-      }
-      return res.data as Int16Array
-    })
-
-    let midDateArr: Float64Array
+    let midDateArr: ArrayLike<number>
 
     if (cachedMidDateArrJson) {
       midDateArr = JSON.parse(cachedMidDateArrJson)
     }
     else {
-      midDateArr = await midDateZarr.get(null).then(res => {
-        if (typeof res === 'number') {
-          throw new Error('data is a number')
-        }
-        return res.data as Float64Array
-      })
+      midDateArr = toDaysSinceEpoch(
+        (await zarr.get(midDateZarr)).data as ArrayLike<number | bigint>,
+        midDateZarr.attrs.units as string | undefined,
+      )
       try {
         window.sessionStorage.setItem(`midDateArr:${zarrUrl}`, JSON.stringify(midDateArr, null, 0))
       }
@@ -98,19 +61,10 @@ export async function getTimeseries(marker: IMarker): Promise<ITimeseries> {
       }
     }
 
-    const dateDeltaArr = await dateDeltaZarr.get(null).then(res => {
-      if (typeof res === 'number') {
-        throw new Error('data is a number')
-      }
-      return res.data as Float64Array
-    })
-
-    const satelliteArr = await satellteZarr.get(null).then((res) => {
-      if (typeof res === "number") {
-        throw new Error("data is a number");
-      }
-      return res.data as Float64Array;
-    });
+    const dateDeltaArr = toNumberArray(
+      (await zarr.get(dateDeltaZarr)).data as ArrayLike<number | bigint>,
+    )
+    const satelliteArr = (await zarr.get(satellteZarr)).data
 
     const velocityArray: Array<number> = []
     const midDateArray: Array<Date> = []
@@ -135,17 +89,7 @@ export async function getTimeseries(marker: IMarker): Promise<ITimeseries> {
       daysDeltaArray.push(Math.round(dateDeltaArr[i]))
       originalIndexArray.push(i) // Preserve the original zarr index
 
-      const offset = i * 8
-      const eightBytes = satelliteArr.buffer.slice(offset, offset + 8);
-      const uintArray = new Uint8Array(eightBytes);
-      let satelliteShorthand = "";
-      for (const byte of uintArray) {
-        const char = String.fromCharCode(byte);
-        if (char !== "\u0000") {
-          satelliteShorthand = satelliteShorthand.concat(String.fromCharCode(byte));
-        }
-      }
-
+      const satelliteShorthand = getStringAt(satelliteArr, i)
       const satelliteString = satelliteStrDict[satelliteShorthand as keyof typeof satelliteStrDict] ?? `Unknown (${satelliteShorthand})`;
       satelliteArray.push(satelliteString);
     }

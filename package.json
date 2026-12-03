@@ -9,16 +9,17 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
-    "build-prod": "tsc && vite build --outDir ../static/app --base /app/ --emptyOutDir",
-    "build-dev": "tsc && vite build --outDir ../static/app --base /itslive-web/app/",
+    "catalog": "node scripts/fetchCatalog.mjs",
+    "build": "npm run catalog && tsc && vite build",
+    "build-prod": "npm run catalog && tsc && vite build --outDir ../static/app --base /app/ --emptyOutDir",
+    "build-dev": "npm run catalog && tsc && vite build --outDir ../static/app --base /itslive-web/app/",
     "typecheck": "tsc",
     "preview": "vite preview",
     "test": "vitest",
     "coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "@fahnestockj/zarr-fork": "^0.6.7",
+    "zarrita": "^0.7.7",
     "@paralleldrive/cuid2": "^2.0.1",
     "classnames": "^2.3.2",
     "dayjs": "^1.11.11",
@@ -52,7 +53,7 @@
     "globals": "^15.4.0",
     "postcss": "^8.4.21",
     "tailwindcss": "^3.2.7",
-    "typescript": "^4.9.3",
+    "typescript": "^5.9.3",
     "vite": "^6.3.0",
     "vitest": "^3.1.1"
   }
