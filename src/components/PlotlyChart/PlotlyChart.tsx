@@ -13,6 +13,7 @@ import { satelliteSvgString } from "../../utils/SatelliteSvg";
 import { ImageLinkModal } from "../ImageLinkModal";
 import { getImageUrl } from "../../getImageUrl/getImageUrl";
 import { generateFittedTimeseries, generateDenseDates } from "../../utils/sineval";
+import { formatDateBounds, getTimeseriesDateBounds } from "../../utils/dateBounds";
 import { getCompositeData } from "../../getTimeseries/getCompositeData";
 import { ICompositeData } from "../../types";
 const Plot = createPlotlyComponent(Plotly);
@@ -190,6 +191,8 @@ export const PlotlyChart = (props: IProps) => {
   const chartLayout = useMemo(() => {
     const xBounds = plotBounds.x.slice(); // Needed to ensure immutability (the props don't get mutated)
     const yBounds = plotBounds.y.slice();
+    const dateBounds = getTimeseriesDateBounds(timeseriesArr);
+    const dateBoundsLabel = dateBounds ? formatDateBounds(dateBounds) : "";
 
     const chartLayout: Pick<
       Plotly.Layout,
@@ -203,10 +206,26 @@ export const PlotlyChart = (props: IProps) => {
       | "modebar"
       | "hovermode"
       | "hoverdistance"
+      | "annotations"
     > = {
-      margin: { t: 20, b: 60, l: 80, r: viewMode === "satellite" ? 150 : 80 },
+      margin: { t: 44, b: 60, l: 80, r: viewMode === "satellite" ? 150 : 80 },
       autosize: true,
       showlegend: viewMode === "satellite",
+      annotations: dateBoundsLabel
+        ? [
+            {
+              x: 0,
+              y: 1,
+              xref: "paper",
+              yref: "paper",
+              text: dateBoundsLabel,
+              showarrow: false,
+              xanchor: "left",
+              yanchor: "bottom",
+              font: { size: 12, color: "#64748b" },
+            },
+          ]
+        : [],
       xaxis: { type: "date", range: xBounds, autorange: false },
       yaxis: {
         range: yBounds,
@@ -227,7 +246,7 @@ export const PlotlyChart = (props: IProps) => {
       hoverdistance: 5, // Pixels - require cursor to be very close to point
     };
     return chartLayout;
-  }, [plotBounds, viewMode]);
+  }, [plotBounds, viewMode, timeseriesArr]);
 
   const data = useMemo<Figure["data"]>(() => {
     const filteredTimeseries = timeseriesArr.map((timeseries) => {
