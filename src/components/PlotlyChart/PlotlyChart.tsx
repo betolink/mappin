@@ -355,9 +355,7 @@ export const PlotlyChart = (props: IProps) => {
         if (!isNaN(compositeData.vAmp) && !isNaN(compositeData.vPhase) && compositeData.time.length >= 2) {
           const startDate = new Date(Math.min(...midYearDates.map(d => d.getTime())));
           const endDate = new Date(Math.max(...midYearDates.map(d => d.getTime())));
-          // Extend range by 6 months on each side for visualization
           startDate.setMonth(startDate.getMonth() - 6);
-          endDate.setMonth(endDate.getMonth() + 6);
 
           const denseDates = generateDenseDates(startDate, endDate, 500);
           const fittedVelocities = generateFittedTimeseries(
