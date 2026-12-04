@@ -354,7 +354,7 @@ export const PlotlyChart = (props: IProps) => {
         // Generate fitted sine wave curve (behind annual points)
         if (!isNaN(compositeData.vAmp) && !isNaN(compositeData.vPhase) && compositeData.time.length >= 2) {
           const startDate = new Date(Math.min(...midYearDates.map(d => d.getTime())));
-          const endDate = new Date(Math.max(...midYearDates.map(d => d.getTime())));
+          const endDate = new Date(Math.max(...compositeData.time.map(d => d.getTime())));
           startDate.setMonth(startDate.getMonth() - 6);
 
           const denseDates = generateDenseDates(startDate, endDate, 500);
