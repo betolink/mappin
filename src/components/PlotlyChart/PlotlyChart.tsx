@@ -68,7 +68,7 @@ export const PlotlyChart = (props: IProps) => {
 
     Promise.all(
       needed.map((ts) =>
-        getCompositeData(ts.zarrUrl, ts.xIndex, ts.yIndex).then((data) => ({
+        getCompositeData(ts.zarrUrl, ts.marker).then((data) => ({
           markerId: ts.marker.id,
           data,
         }))

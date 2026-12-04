@@ -37,8 +37,7 @@ export const CSVDownloadButton = (props: IProps) => {
             timeseries.compositeData ??
             (await getCompositeData(
               timeseries.zarrUrl,
-              timeseries.xIndex,
-              timeseries.yIndex
+              timeseries.marker
             ));
 
           if (compositeData) {
