@@ -344,23 +344,16 @@ export const PlotlyChart = (props: IProps) => {
 
         if (!compositeData || compositeData.v.length === 0) continue;
 
-        // Shift dates to mid-year for better visual alignment (annual averages should be centered)
-        // Use getUTCFullYear() since the time values are stored as midnight UTC dates
-        const midYearDates = compositeData.time.map(d => {
-          const year = d.getUTCFullYear();
-          return new Date(year, 6, 1); // July 1st (mid-year)
-        });
-
         // Generate fitted sine wave curve (behind annual points)
         if (!isNaN(compositeData.vAmp) && !isNaN(compositeData.vPhase) && compositeData.time.length >= 2) {
-          const startDate = new Date(Math.min(...midYearDates.map(d => d.getTime())));
+          const startDate = new Date(Math.min(...compositeData.time.map(d => d.getTime())));
           const endDate = new Date(Math.max(...compositeData.time.map(d => d.getTime())));
           startDate.setMonth(startDate.getMonth() - 6);
 
           const denseDates = generateDenseDates(startDate, endDate, 500);
           const fittedVelocities = generateFittedTimeseries(
             compositeData.v,
-            midYearDates,
+            compositeData.time,
             compositeData.vAmp,
             compositeData.vPhase,
             denseDates
@@ -391,7 +384,7 @@ export const PlotlyChart = (props: IProps) => {
         const opacities = timeValues.map(t => 0.4 + 0.6 * ((t - minTime) / timeRange));
 
         traces.push({
-          x: midYearDates,
+          x: compositeData.time,
           y: compositeData.v,
           type: "scattergl",
           mode: "markers",
